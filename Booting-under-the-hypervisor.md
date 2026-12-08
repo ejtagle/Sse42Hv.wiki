@@ -1,10 +1,19 @@
-﻿# Booting under the hypervisor
+# Booting under the hypervisor
+
+![The Sse42Hv project logo: a gold and green circular emblem on a dark circuit-board background](images/social-preview.png)
+
+*The project logo (AI-generated with Google Gemini, supplied by the project
+author; provenance and licensing in
+[`docs/logo/README.md`](https://github.com/ejtagle/Sse42Hv/blob/master/docs/logo/README.md)).
+It is the same emblem the boot
+manager shows on its splash screen; the picture is an asset, not a hardware or
+verification result.*
 
 > **Status: all captures are from emulated hardware (Bochs). Nothing on this
 > page was captured on real hardware.**  The authoritative statement of what is
 > and is not verified is
-> [`README.md` Â§8 "Project status"](https://github.com/ejtagle/Sse42Hv/blob/master/README.md#8-project-status).
-> This page adds no claim beyond it, and if the two ever disagree, Â§8 is right.
+> [`README.md` §8 "Project status"](https://github.com/ejtagle/Sse42Hv/blob/master/README.md#8-project-status).
+> This page adds no claim beyond it, and if the two ever disagree, §8 is right.
 
 This page exists so that a screenshot from this project cannot be quoted out of
 context.  For every image it states the rig, the firmware, the run that produced
@@ -19,7 +28,7 @@ Two facts frame everything below.
   evidence that the driver (`Sse42HvDxe`) behaves under emulation.  It is not
   evidence about the target board.
 * The target board has never been recorded running the driver to a booted OS
-  ([`README.md` Â§8](https://github.com/ejtagle/Sse42Hv/blob/master/README.md#8-project-status),
+  ([`README.md` §8](https://github.com/ejtagle/Sse42Hv/blob/master/README.md#8-project-status),
   "Not verified").  No image on this page is from the board, and a
   real-hardware capture is still outstanding.
 
@@ -44,7 +53,7 @@ graphics stack and window manager are painting, so this is neither a text-mode
 console capture nor a firmware screen.
 
 The version is Windows 11 25H2 WinPE as recorded in
-[`README.md` Â§8](https://github.com/ejtagle/Sse42Hv/blob/master/README.md#8-project-status)
+[`README.md` §8](https://github.com/ejtagle/Sse42Hv/blob/master/README.md#8-project-status)
 (the emulated Penryn CPU advertises SSE4.2/POPCNT through the driver, which is
 what lets Windows boot at all - there is no bare-metal fallback on that CPU).
 
@@ -55,7 +64,7 @@ what lets Windows boot at all - there is no bare-metal fallback on that CPU).
 | **Rig** | Bochs 3.1, the project's five-patch build; `cpu: count=2, model=core2_penryn_t9600, ips=400000000`, 3072 MB, `vga: extension=vbe`, `fw_cfg: enabled=1`, `display_library: nogui` |
 | **Firmware** | OVMF, project build (`OVMF_v56g_shell.fd` at `0xffc00000`).  No test launcher is part of this boot chain: the component that calls `ExitBootServices` under the driver, and the component that starts CPU1, are both Microsoft's own |
 | **Media** | a 538,804,224 B FAT32 MBR disk image (`winpe_m2_pristine.img`) on the emulated ATA disk, opened `volatile`; the master's SHA256 was identical before and after the run |
-| **Capture** | framebuffer dump `BX_VGA_RGB` / `BX_VGA_GEOM` (Bochs patch 0003, [`hw/bochs/README.md`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/bochs/README.md) Â§2), 1280x800x32; the raw dump converted with `tools/raw2png.py`.  1,305 framebuffer writes, 192 distinct frames |
+| **Capture** | framebuffer dump `BX_VGA_RGB` / `BX_VGA_GEOM` (Bochs patch 0003, [`hw/bochs/README.md`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/bochs/README.md) §2), 1280x800x32; the raw dump converted with `tools/raw2png.py`.  1,305 framebuffer writes, 192 distinct frames |
 | **Run** | tag `v56g_shell`, 2026-12-04 18:43:27 to 19:23:27 (-03:00), 2400 s budget, stopped by budget, `crash_verdict=CLEAN`; media and container unchanged |
 | **Probe run** | tag `v56g_kd`, same WinPE profile with the Kernel Debugger transport enabled, 2100 s, three samples at t = 1200.6 s, 1506.1 s and 1807.6 s; the run ended with a wrapper OOM (a known harness issue) after the third sample |
 
@@ -94,7 +103,7 @@ would give `popcount=2`).
   with no bugcheck pending.  That is a read of `nt!KeNumberProcessors`,
   `nt!KeActiveProcessors` and `nt!KiBugCheckData` through KD, and it is
   stronger than a shell echo would be - but it is not a shell echo (see below).
-* `README.md` Â§8 lists this pair as verified:
+* `README.md` §8 lists this pair as verified:
   *OVMF 2-vCPU rig, Windows 11 25H2 WinPE (`v56g_shell`, `v56g_kd`) - WinPE
   console at `X:\Windows\System32>`; KD probe reads `KeNumberProcessors=2`,
   `KeActiveProcessors bitmap0=0x3`, `KiBugCheckData=0`*.
@@ -109,7 +118,7 @@ would give `popcount=2`).
 * **Not S3**, and **not the USB boot path** - the disk is emulated ATA.
 * **No shell echo of `NUMBER_OF_PROCESSORS` exists.**  This Bochs build reads
   `BX_KEYINJECT` once at startup, so bytes appended after boot were never typed
-  (`docs/V56_AUDIT_FIXES.md` Â§6).  The count above is the debugger's read of the
+  (`docs/V56_AUDIT_FIXES.md` §6).  The count above is the debugger's read of the
   same kernel variable; it is the same value, but the caption says where it came
   from.
 * The frame proves that WinPE reached its console on this rig.  It does not
@@ -241,17 +250,17 @@ left the firmware's text mode has to handle.
 * It does not prove that a mode an **OS** selected is described correctly.  The
   test sets `0x143` itself, and the VBE read-back then describes the mode the
   test just set.  The driver's
-  [`README.md` Â§8](https://github.com/ejtagle/Sse42Hv/blob/master/README.md#8-project-status)
+  [`README.md` §8](https://github.com/ejtagle/Sse42Hv/blob/master/README.md#8-project-status)
   still calls graphics-mode panic **best effort**, and this capture does not
   change that.
 * Nothing about real hardware.
 
-**Status.**  `README.md` Â§8 records the forced panic
+**Status.**  `README.md` §8 records the forced panic
 (`PcdSse42HvPanicTest=1`) as verified - the screen paints and the machine
 freezes with no reset.  This capture is the graphics-path variant of the same
 screen (`PcdSse42HvPanicTest=3`); the graphics path itself is recorded in
 [`docs/V59_AUDIT_AND_GFX_PANIC.md`](https://github.com/ejtagle/Sse42Hv/blob/master/docs/V59_AUDIT_AND_GFX_PANIC.md)
-Â§3, not as a separate verified row.
+§3, not as a separate verified row.
 
 ---
 
@@ -296,7 +305,7 @@ The Linux arms of the CI rig boot a raw ELF64 `vmlinux` built from
 
 For completeness, because leaving it out would make the paragraph above read as
 if Linux had never run at all:
-[`README.md` Â§8](https://github.com/ejtagle/Sse42Hv/blob/master/README.md#8-project-status)
+[`README.md` §8](https://github.com/ejtagle/Sse42Hv/blob/master/README.md#8-project-status)
 does record its Linux 6.10 guests reaching `/init` on the older local
 `fin`/`v57d` rigs (the OVMF and Clover 2-vCPU arms), booted as a **`bzImage`**
 with `console=ttyS0`; the guest's own banner in that capture reads
@@ -377,7 +386,7 @@ built on the runner and deleted there.
 runner ([`docs/CI.md`](https://github.com/ejtagle/Sse42Hv/blob/master/docs/CI.md),
 "What CI deliberately does not cover"), the board has never been recorded
 running the driver to a booted OS, and
-[`README.md` Â§8](https://github.com/ejtagle/Sse42Hv/blob/master/README.md#8-project-status)
+[`README.md` §8](https://github.com/ejtagle/Sse42Hv/blob/master/README.md#8-project-status)
 still lists the driver on the target board, S3 on silicon, a full Windows 11
 installation and real-hardware validation of anything under "Not verified".
 No image on this page changes that.
@@ -402,3 +411,12 @@ The panic PNG is byte-identical to the committed original
 `hw/docs/out/Sse42Hv_gfx_panic_800x600.png` and to the converted frame
 `v59_gfxproof/frame_002_21s.png`.  If an image here and its caption ever
 disagree, the image is right and the caption is the defect.
+
+---
+
+*Sources:* [`docs/screenshots/README.md`](https://github.com/ejtagle/Sse42Hv/blob/master/docs/screenshots/README.md),
+[`docs/logs/README.md`](https://github.com/ejtagle/Sse42Hv/blob/master/docs/logs/README.md),
+[`docs/CI.md`](https://github.com/ejtagle/Sse42Hv/blob/master/docs/CI.md),
+[`README.md` §8](https://github.com/ejtagle/Sse42Hv/blob/master/README.md#8-project-status).
+
+*Sse42Hv wiki: [Home](Home) | [Booting under the hypervisor](Booting-under-the-hypervisor) | [Architecture](Architecture) | [Emulated instructions](Emulated-instructions) | [Boot chain](Boot-chain) | [Installing](Installing) | [Tools](Tools) | [Verification](Verification) | [Limitations](Limitations) | [FAQ](FAQ)*
