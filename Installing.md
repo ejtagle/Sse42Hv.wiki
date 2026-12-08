@@ -34,10 +34,14 @@ create a **FAT32 ESP**.
 
 ![Step 1: the boot menu at 1024x768 - logo, hypervisor status block, volume/entry table and key line](images/bootmenu-1024x768x32.png)
 
-*Step 1.*  The graphics menu (capture at `c7b69ce`; the current build adds the
-`[C] Config` key and the red `HYPERVISOR BYPASSED` banner - a fresh graphics
-capture is owed, see `docs/screenshots/README.md` §5).  The install screens
-below are current at `23318bd`.
+*Step 1.*  The current menu at `23318bd`, captured through Bochs patch `0008`
+(the same `[A] Install` / `[C] Config` key line as the screens below).
+
+![Step 1 bypass: the red HYPERVISOR BYPASSED band above the key line and the warning-red entry row](images/bypass-banner-1024x768x32.png)
+
+*Step 1, the bypass warning.*  An attached disk with this project's chain but
+a replaced `\EFI\BOOT\BOOTX64.EFI` gets the `!` row and the red band; the menu
+will not make it the silent timeout choice.
 
 ![Step 5: the install screen - rows 0/1 are the stick, row 2 is the GPT disk with verdict healthy](images/install-disks-80x25.png)
 
