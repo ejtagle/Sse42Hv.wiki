@@ -39,7 +39,7 @@ create a **FAT32 ESP**.
 capture is owed, see `docs/screenshots/README.md` §5).  The install screens
 below are current at `23318bd`.
 
-![Step 5: the [A] install screen - rows 0/1 are the stick, row 2 is the GPT disk with verdict healthy](images/install-disks-80x25.png)
+![Step 5: the install screen - rows 0/1 are the stick, row 2 is the GPT disk with verdict healthy](images/install-disks-80x25.png)
 
 *Step 5, the disk list.*  Rows 0 and 1 are the stick itself (`MBR`, `not
 installable`); row 2 is the GPT/ESP disk the installer created (`stage1
@@ -178,7 +178,7 @@ They are stored in a plain-text file on **the medium the menu was loaded from**:
 \SSE42HV\BOOTMENU.CFG      # Timeout=10 / DefaultEntry=1, human-editable
 ```
 
-![The [C] settings screen in the 80x25 build: Timeout (seconds) 10, Default entry (1) 1](images/settings-80x25.png)
+![The settings screen in the 80x25 build: Timeout (seconds) 10, Default entry (1) 1](images/settings-80x25.png)
 
 *The `[C]` page, captured at `23318bd` from a test-only proof build that paints
 it without a keyboard; the screen, strings and save path are the shipped code,
