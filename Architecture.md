@@ -28,8 +28,8 @@ booting CPU in **VMX root**; the guest is the eventual OS loader and kernel in
 The exit set is deliberately small: `#UD` is the primary intercept, CPUID exits
 unconditionally, and the MSR and I/O bitmaps, CR3 load/store exiting, the
 CR0/CR4 guest/host masks and the INIT/SIPI exits provide the rest
-([`Vmx.c`](https://github.com/ejtagle/Sse42Hv/blob/master/Vmx.c),
-[`VmxExit.c`](https://github.com/ejtagle/Sse42Hv/blob/master/VmxExit.c)).  An
+([`hw/vmx/Vmx.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/vmx/Vmx.c),
+[`hw/vmx/VmxExit.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/vmx/VmxExit.c)).  An
 exit reason the dispatcher does not implement advances the guest RIP and counts
 itself; `PcdSse42HvHaltOnUnhandledExit=TRUE` makes that fatal instead.
 
@@ -40,7 +40,7 @@ is a machine-physical address**.  While the guest runs, its own CR3 is loaded;
 on every exit the CPU loads the host CR3, which is the driver's identity PML4:
 a 1:1 map of the part's 36-bit physical space (64 GiB) using 2 MiB pages, RAM
 write-back and the device window uncached
-([`VmxHost.c`](https://github.com/ejtagle/Sse42Hv/blob/master/VmxHost.c),
+([`hw/vmx/VmxHost.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/vmx/VmxHost.c),
 `VmxHostBuildIdentityPageTables`).  The low 4 GiB are mapped user-accessible
 because a VM86 guest runs at CPL 3 and legacy PAE PDPTEs cannot carry a user
 bit.
@@ -49,8 +49,8 @@ Two consequences follow, and both are load-bearing:
 
 * the emulator can read a guest memory operand only by walking the **guest's own
   page tables in software**, with a small translation cache
-  ([`GuestMemory.c`](https://github.com/ejtagle/Sse42Hv/blob/master/GuestMemory.c),
-  [`FetchCache.c`](https://github.com/ejtagle/Sse42Hv/blob/master/FetchCache.c));
+  ([`hw/guest/GuestMemory.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/guest/GuestMemory.c),
+  [`hw/guest/FetchCache.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/guest/FetchCache.c));
   the walker enforces the 36-bit physical width and faults like the guest's own
   page tables would;
 * there is **no boundary between guest memory and hypervisor memory**.  The
@@ -73,8 +73,8 @@ anyway.  When the guest clears `PG`, the driver:
 
 The guest's later `PG=1` write commits the deferred CR3 and ends the illusion.
 The CR read/write shadows are per-CPU and published into the relocated image, so
-the exit path sees them ([`VmxExit.c`](https://github.com/ejtagle/Sse42Hv/blob/master/VmxExit.c),
-[`Vmx.c`](https://github.com/ejtagle/Sse42Hv/blob/master/Vmx.c)).
+the exit path sees them ([`hw/vmx/VmxExit.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/vmx/VmxExit.c),
+[`hw/vmx/Vmx.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/vmx/Vmx.c)).
 
 ## 4. The two images
 
@@ -113,8 +113,8 @@ this design depends on are listed in `mCopySyncFields[]` and compared between
 original and copy before the guest is launched - and at `ReadyToBoot` when an
 entry-time launch has already happened - **in every build**.  Drift shows up as
 a refused launch or a startup line, not as a later fault
-([`VmxHost.c`](https://github.com/ejtagle/Sse42Hv/blob/master/VmxHost.c),
-`VmxHostCheckCopySync`; [`DxeMain.c`](https://github.com/ejtagle/Sse42Hv/blob/master/DxeMain.c)).
+([`hw/vmx/VmxHost.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/vmx/VmxHost.c),
+`VmxHostCheckCopySync`; [`hw/platform/DxeMain.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/platform/DxeMain.c)).
 
 The exit path itself:
 
@@ -131,7 +131,7 @@ VMX non-root (guest)                            VMX root (the driver)
 
 `VmxExitDispatch()` is the single dispatcher; the `#UD` handler decodes the
 faulting instruction, reads the saved GPR/XMM state, emulates it and resumes.  A
-memory operand is translated through `GuestMemory.c` (§2).  Everything in root
+memory operand is translated through `hw/guest/GuestMemory.c` (§2).  Everything in root
 runs from the copy, so `ExitBootServices` cannot free it.
 
 ## 5. The deferred `VMLAUNCH` at `ExitBootServices`
@@ -145,7 +145,7 @@ thunk shapes it was written for.  In particular DUET's `AsmThunk16` runs its
 16-bit transition code through a flat base-0 descriptor with a 32-bit EIP inside
 the below-1 MiB real-mode buffer, which VM86 cannot represent; the first
 `INT 13h` after a launch dies on the transition
-([`DxeMain.c`](https://github.com/ejtagle/Sse42Hv/blob/master/DxeMain.c),
+([`hw/platform/DxeMain.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/platform/DxeMain.c),
 "WHY THE LAUNCH IS DEFERRED").
 
 So the BSP stays in VMX root through the entire firmware boot and is launched
@@ -179,7 +179,7 @@ With `PcdSse42HvThunkNestedPm=TRUE` the model also handles a thunk that leaves
 VM86 for **32-bit protected mode with paging off** and comes back - SeaBIOS's
 USB `INT 13h` handler does exactly that.  Every `mov cr0` inside a thunk is
 classified by one pure function, `VmxThunkCr0Action()`
-([`VmxExit.c`](https://github.com/ejtagle/Sse42Hv/blob/master/VmxExit.c)):
+([`hw/vmx/VmxExit.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/vmx/VmxExit.c)):
 
 | Guest writes | From | Meaning |
 |---|---|---|
@@ -206,8 +206,8 @@ In the default profile the guest drives the **real xAPIC MMIO page**.  When the
 guest sends INIT or SIPI, the exit is taken on the **receiving** CPU (reasons 3
 and 4); the driver runs that AP's real-mode startup trampoline in software until
 it switches to protected mode, then launches it under VMX
-([`Sipi.c`](https://github.com/ejtagle/Sse42Hv/blob/master/Sipi.c),
-[`VmxExit.c`](https://github.com/ejtagle/Sse42Hv/blob/master/VmxExit.c)).  An AP
+([`hw/guest/Sipi.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/guest/Sipi.c),
+[`hw/vmx/VmxExit.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/vmx/VmxExit.c)).  An AP
 that the OS later parks with `cli; hlt` is not taken over: a per-CPU HLT-park
 ownership predicate, pinned by its own six-case KAT, refuses to park an
 OS-owned CPU.
@@ -215,7 +215,7 @@ OS-owned CPU.
 For S3, each AP gets a **park slot** in one reserved page below 1 MiB, 256 bytes
 per AP, containing a stub and a per-AP **park VMCS** built by the BSP
 (`S3AllocateParkSlots`/`S3BuildParkVmcs`,
-[`S3Resume.c`](https://github.com/ejtagle/Sse42Hv/blob/master/S3Resume.c)).  The
+[`hw/s3/S3Resume.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/s3/S3Resume.c)).  The
 AP is reset and woken by an 8-bit SIPI vector into the stub; the stub
 `VMPTRLD`s its park VMCS and enters in the `WAIT_FOR_SIPI` activity state, so the
 OS's later INIT-SIPI-SIPI is delivered as a VM exit and handled by the normal
@@ -225,8 +225,8 @@ reach a page below 1 MiB, and the park VMCS must survive the OS.
 In the opt-in x2APIC profile (`PcdSse42HvForceX2ApicPlatform=TRUE`) MSRs
 `0x800`-`0x8FF` are trapped and forwarded to the real xAPIC, ICR writes are
 intercepted, and the MADT is rewritten with type-9 records
-([`Apic.c`](https://github.com/ejtagle/Sse42Hv/blob/master/Apic.c),
-[`MadtX2Apic.c`](https://github.com/ejtagle/Sse42Hv/blob/master/MadtX2Apic.c)).
+([`hw/cpuid/Apic.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/cpuid/Apic.c),
+[`hw/cpuid/MadtX2Apic.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/cpuid/MadtX2Apic.c)).
 x2APIC is not the default: Windows' HAL makes interrupt remapping mandatory for
 native x2APIC and this machine has no IOMMU; the measured result is a `0x5C`
 bugcheck ([`Sse42HvDxe.dec`](https://github.com/ejtagle/Sse42Hv/blob/master/Sse42HvDxe.dec)).
@@ -238,7 +238,7 @@ POPCNT on that CPU faults on bare metal.
 ## 8. CPUID and MSR virtualization
 
 Every guest CPUID exits and is answered from the host's real CPUID with the
-feature bits patched ([`Cpuid.c`](https://github.com/ejtagle/Sse42Hv/blob/master/Cpuid.c)):
+feature bits patched ([`hw/cpuid/Cpuid.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/cpuid/Cpuid.c)):
 SSE4.1 (bit 19), SSE4.2 (20), POPCNT (23) and XSAVE (26) are set; OSXSAVE (27)
 is derived from the guest's virtual `CR4.OSXSAVE`; VT-x (5), AES-NI (25),
 PCLMULQDQ (1), MOVBE (22), RDRAND (30) and the AVX/AVX-512 bits are cleared.
@@ -250,7 +250,7 @@ unchanged - which is exactly why Windows 11 Setup still refuses the CPU; see
 
 The MSR bitmap passes through the MSRs Wolfdale really has and traps the ones it
 does not, which are emulated conservatively so the guest sees an honest 2008 CPU
-([`Msr.c`](https://github.com/ejtagle/Sse42Hv/blob/master/Msr.c)).  EFER, PAT,
+([`hw/guest/Msr.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/guest/Msr.c)).  EFER, PAT,
 APIC_BASE and the machine-check globals are shadowed rather than passed through,
 and an MSR that is neither present nor explicitly emulated raises `#GP(0)` like
 absent silicon.  MTRR and `IA32_PERF_*` writes reach the real MSRs; that
@@ -269,8 +269,8 @@ points at `S3VmxReArm` **in the relocated image**, re-enables VMX and
 re-launches the boot-script executor before the wake vector, and parks the APs in
 the stub described in §7.  On
 firmware without the PI S3 stack it takes over the FACS wake vector instead
-(`PcdSse42HvS3WakeChain`) ([`AcpiSleep.c`](https://github.com/ejtagle/Sse42Hv/blob/master/AcpiSleep.c),
-[`S3Resume.c`](https://github.com/ejtagle/Sse42Hv/blob/master/S3Resume.c)).  The
+(`PcdSse42HvS3WakeChain`) ([`hw/s3/AcpiSleep.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/s3/AcpiSleep.c),
+[`hw/s3/S3Resume.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/s3/S3Resume.c)).  The
 reason is simple: an OS that resumes on bare metal executes emulated instructions
 on hardware that raises `#UD` for them, so resume has to happen under VMX or not
 at all.
@@ -284,10 +284,10 @@ resume is still unvalidated - the 2-CPU cycle is proved in Bochs only
 ## 10. The KAT gates: fail closed, refuse to launch
 
 At driver entry, before any VMXON or AP bring-up, the driver runs the emulator
-KAT suite ([`EmulatorKAT.c`](https://github.com/ejtagle/Sse42Hv/blob/master/EmulatorKAT.c)):
+KAT suite ([`hw/emu/EmulatorKAT.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/emu/EmulatorKAT.c)):
 hand-written corner cases plus dense vector tables generated from Bochs oracles
-([`EmulatorKATSse41.h`](https://github.com/ejtagle/Sse42Hv/blob/master/EmulatorKATSse41.h),
-[`EmulatorKATPcmpxstr.h`](https://github.com/ejtagle/Sse42Hv/blob/master/EmulatorKATPcmpxstr.h)),
+([`hw/emu/EmulatorKATSse41.h`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/emu/EmulatorKATSse41.h),
+[`hw/emu/EmulatorKATPcmpxstr.h`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/emu/EmulatorKATPcmpxstr.h)),
 the per-encoding POPCNT table, the XSAVE/XRSTOR state model, decode and
 exception-guard corners, the guest page-table walker, the APIC ICR paths, the S3
 stubs, the CPU-gate decode, the MSR shadows, the thunk table (§6), the HLT-park
@@ -298,7 +298,7 @@ emulator.
 Immediately before `VMLAUNCH` there is a second, narrower gate: the MADT
 truncation, the copy-sync comparison (§4) and the S3-trust checks set a refusal
 flag, and a refused launch is logged and painted
-([`DxeMain.c`](https://github.com/ejtagle/Sse42Hv/blob/master/DxeMain.c),
+([`hw/platform/DxeMain.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/platform/DxeMain.c),
 `Sse42HvDeferredLaunch`).  The property that matters is that there is **no path
 that launches the guest on an emulator whose KAT failed**.
 
@@ -368,7 +368,7 @@ freezes; the paint is gated by `PcdSse42HvPanicScreen` (TRUE) and the platform
 reset by `PcdSse42HvPanicReset` (FALSE), so a fault leaves the evidence on
 screen.  After `ExitBootServices` the guest has usually selected a graphics
 mode, so the same screen is blitted into the linear framebuffer with the
-embedded 8x16 font ([`Sse42HvGfxPanic.c`](https://github.com/ejtagle/Sse42Hv/blob/master/Sse42HvGfxPanic.c)).
+embedded 8x16 font ([`hw/gfx/Sse42HvGfxPanic.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/gfx/Sse42HvGfxPanic.c)).
 The mode is discovered from VBE at panic time, the GOP mode cached at entry and
 `ReadyToBoot`, then the VBE mode observed at entry, and finally a
 PCD-gated probe that is off by default; if none works, the text screen and the
@@ -380,15 +380,15 @@ a captured screen is in
 ---
 
 *Sources:* [`README.md` §3-§4](https://github.com/ejtagle/Sse42Hv/blob/master/README.md#3-what-it-does),
-[`Vmx.c`](https://github.com/ejtagle/Sse42Hv/blob/master/Vmx.c),
-[`VmxHost.c`](https://github.com/ejtagle/Sse42Hv/blob/master/VmxHost.c),
-[`VmxExit.c`](https://github.com/ejtagle/Sse42Hv/blob/master/VmxExit.c),
-[`VmxExitAsm.S`](https://github.com/ejtagle/Sse42Hv/blob/master/VmxExitAsm.S),
-[`DxeMain.c`](https://github.com/ejtagle/Sse42Hv/blob/master/DxeMain.c),
-[`Cpuid.c`](https://github.com/ejtagle/Sse42Hv/blob/master/Cpuid.c),
-[`Msr.c`](https://github.com/ejtagle/Sse42Hv/blob/master/Msr.c),
-[`S3Resume.c`](https://github.com/ejtagle/Sse42Hv/blob/master/S3Resume.c),
-[`EmulatorKAT.c`](https://github.com/ejtagle/Sse42Hv/blob/master/EmulatorKAT.c),
+[`hw/vmx/Vmx.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/vmx/Vmx.c),
+[`hw/vmx/VmxHost.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/vmx/VmxHost.c),
+[`hw/vmx/VmxExit.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/vmx/VmxExit.c),
+[`hw/vmx/VmxExitAsm.S`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/vmx/VmxExitAsm.S),
+[`hw/platform/DxeMain.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/platform/DxeMain.c),
+[`hw/cpuid/Cpuid.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/cpuid/Cpuid.c),
+[`hw/guest/Msr.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/guest/Msr.c),
+[`hw/s3/S3Resume.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/s3/S3Resume.c),
+[`hw/emu/EmulatorKAT.c`](https://github.com/ejtagle/Sse42Hv/blob/master/hw/emu/EmulatorKAT.c),
 [`docs/CI.md`](https://github.com/ejtagle/Sse42Hv/blob/master/docs/CI.md).
 
 *Sse42Hv wiki: [Home](Home) | [Booting under the hypervisor](Booting-under-the-hypervisor) | [Architecture](Architecture) | [Emulated instructions](Emulated-instructions) | [Boot chain](Boot-chain) | [Installing](Installing) | [Tools](Tools) | [Verification](Verification) | [Limitations](Limitations) | [FAQ](FAQ)*
